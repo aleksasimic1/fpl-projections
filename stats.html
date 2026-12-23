@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPL Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #b6e6d27e;
+    --surface: #ffffffd8;
+    --ink: #17231c;
+    --muted: #5d6b62;
+    --line: #dde3dd;
+    --accent: #0b6b3a;
+    --accent-soft: #e2f0e7;
+    --warn-red: #f6c9c9;
+    --warn-yellow: #fbebb0;
+    --row-hover: #f6f9f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1612;
+      --surface: #16201a;
+      --ink: #e7efe9;
+      --muted: #93a398;
+      --line: #263229;
+      --accent: #4fd08a;
+      --accent-soft: #1d3a2a;
+      --warn-red: #6b2323;
+      --warn-yellow: #6b5a1c;
+      --row-hover: #1b261f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-inner {
+    max-width: 980px; margin: 0 auto; padding: 0 16px;
+    display: flex; align-items: stretch; gap: 4px;
+  }
+  .brand {
+    display: flex; align-items: center; margin-right: 16px;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700; font-size: 24px; letter-spacing: 0.02em; color: var(--accent);
+  }
+  .topbar a {
+    display: flex; align-items: center; padding: 14px 12px; margin-bottom: -1px;
+    color: var(--muted); font-weight: 600; text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .topbar a:hover { color: var(--ink); }
+  .topbar a.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .topbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 {
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: 0.01em;
+    margin: 0 0 2px;
+  }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
+  .toolbar input[type="search"] {
+    font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--surface); color: var(--ink); width: 220px; max-width: 100%;
+  }
+  .count { color: var(--muted); font-size: 14px; }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 8px 12px; text-align: left; white-space: nowrap; }
+  th {
+    position: sticky; top: 0; background: var(--surface);
+    border-bottom: 2px solid var(--line); font-weight: 600; font-size: 14px;
+    cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--accent); }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th .arrow { display: inline-block; width: 1em; color: var(--accent); }
+  tbody tr:hover { background: var(--row-hover); }
+  tbody td { border-bottom: 1px solid var(--line); }
+  td.name { font-weight: 600; }
+  td.sorted { font-weight: 700; color: var(--accent); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .error { background: var(--warn-red); padding: 14px 16px; border-radius: 6px; }
+
+  .short-label { display: none; }
+
+  @media (max-width: 640px) {
+    body { font-size: 13px; }
+    .topbar-inner { padding: 0 8px; }
+    .brand { font-size: 22px; margin-right: 8px; }
+    .topbar a { padding: 12px 10px; }
+    .wrap { padding: 14px 8px 36px; }
+    h1 { font-size: 28px; }
+    th, td { padding: 7px 4px; font-size: 12px; }
+    th { font-size: 12px; }
+    th .arrow { width: 0.75em; }
+    th .arrow:empty { display: none; }
+    td.name { white-space: normal; }
+    .full-label { display: none; }
+    .short-label { display: inline; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <nav class="topbar-inner" aria-label="Main">
+    <span class="brand">FPL</span>
+    <a href="index.html">Projections</a>
+    <a href="stats.html" class="active" aria-current="page">Stats</a>
+  </nav>
+</header>
+<div class="wrap">
+  <h1>Stats</h1>
+  <p class="sub" id="meta">Loading data...</p>
+  <div class="error" id="warn" hidden style="margin-bottom:16px"></div>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Search player name" aria-label="Search player name">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr id="head-row"></tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No players match your search.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var COLUMNS = [
+    { key: "name", label: "Name",     shortLabel: "Name",   type: "text" },
+    { key: "team", label: "Team",     shortLabel: "Tm",     type: "text" },
+    { key: "pos",  label: "Pos",      shortLabel: "Pos",    type: "pos" },
+    { key: "xg",   label: "xG",       shortLabel: "xG",     type: "num", digits: 2 },
+    { key: "xa",   label: "xA",       shortLabel: "xA",     type: "num", digits: 2 },
+    { key: "xgi",  label: "xG+xA",    shortLabel: "xG+xA",  type: "num", digits: 2 },
+    { key: "ppg",  label: "PtsPerGW", shortLabel: "Pts/GW", type: "num", digits: 1,
+      tip: "Points per game played (games with minutes > 0)" },
+    { key: "dc",   label: "DEFCON/GW", shortLabel: "DC/GW", type: "num", digits: 1,
+      tip: "Defensive contributions per 90 minutes (FPL API)" }
+  ];
+  var POS_ORDER = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+
+  var state = { players: [], sortKey: "xgi", sortDir: "desc", query: "" };
+
+  var el = {
+    meta: document.getElementById("meta"),
+    head: document.getElementById("head-row"),
+    body: document.getElementById("body"),
+    empty: document.getElementById("empty"),
+    count: document.getElementById("count"),
+    search: document.getElementById("search")
+  };
+
+  function fmt(v, digits) {
+    return v === null || v === undefined ? "-" : v.toFixed(digits);
+  }
+
+  function buildHead() {
+    el.head.innerHTML = "";
+    COLUMNS.forEach(function (c) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.title = c.tip || c.label;
+      if (c.type === "num") th.className = "num";
+      th.setAttribute("aria-sort",
+        state.sortKey === c.key ? (state.sortDir === "asc" ? "ascending" : "descending") : "none");
+
+      var fullSpan = document.createElement("span");
+      fullSpan.className = "full-label";
+      fullSpan.textContent = c.label + " ";
+
+      var shortSpan = document.createElement("span");
+      shortSpan.className = "short-label";
+      shortSpan.textContent = c.shortLabel + " ";
+
+      var arrow = document.createElement("span");
+      arrow.className = "arrow";
+      arrow.textContent = state.sortKey === c.key ? (state.sortDir === "asc" ? "\u25B2" : "\u25BC") : "";
+
+      th.appendChild(fullSpan);
+      th.appendChild(shortSpan);
+      th.appendChild(arrow);
+
+      th.addEventListener("click", function () {
+        if (state.sortKey === c.key) {
+          state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          state.sortKey = c.key;
+          state.sortDir = c.type === "num" ? "desc" : "asc";
+        }
+        render();
+      });
+      el.head.appendChild(th);
+    });
+  }
+
+  function compare(a, b) {
+    var col = COLUMNS.filter(function (c) { return c.key === state.sortKey; })[0];
+    var x = a[state.sortKey], y = b[state.sortKey], r;
+    var xNull = x === null || x === undefined, yNull = y === null || y === undefined;
+    if (col.type === "num" && (xNull || yNull)) {
+      if (xNull && yNull) return a.name.localeCompare(b.name);
+      return xNull ? 1 : -1; // missing values always go to the bottom
+    }
+    if (col.type === "num") r = x - y;
+    else if (col.type === "pos") r = POS_ORDER[x] - POS_ORDER[y];
+    else r = String(x).localeCompare(String(y), "en", { sensitivity: "base" });
+    if (state.sortDir === "desc") r = -r;
+    if (r === 0) r = (b.xgi || 0) - (a.xgi || 0);
+    if (r === 0) r = a.name.localeCompare(b.name);
+    return r;
+  }
+
+  function render() {
+    buildHead();
+    var q = state.query.trim().toLowerCase();
+    var rows = state.players.filter(function (p) {
+      return !q || p.name.toLowerCase().indexOf(q) !== -1;
+    }).sort(compare);
+
+    var frag = document.createDocumentFragment();
+    rows.forEach(function (p) {
+      var tr = document.createElement("tr");
+      COLUMNS.forEach(function (c) {
+        var td = document.createElement("td");
+        var cls = [];
+        if (c.key === "name") cls.push("name");
+        if (c.type === "num") cls.push("num");
+        if (c.key === state.sortKey && c.type === "num") cls.push("sorted");
+        td.className = cls.join(" ");
+        td.textContent = c.type === "num" ? fmt(p[c.key], c.digits) : p[c.key];
+        tr.appendChild(td);
+      });
+      frag.appendChild(tr);
+    });
+    el.body.innerHTML = "";
+    el.body.appendChild(frag);
+    el.empty.hidden = rows.length > 0;
+    el.count.textContent = rows.length + " player" + (rows.length === 1 ? "" : "s");
+  }
+
+  function init(data) {
+    state.players = data.players;
+    if (!data.players.some(function (p) { return p.xg !== undefined && p.dc !== undefined; })) {
+      var warn = document.getElementById("warn");
+      warn.hidden = false;
+      warn.textContent = "This data.json has no stats values. Re-run fetch_data.py " +
+        "(and push the latest fetch_data.py, otherwise the GitHub Action keeps overwriting data.json with the old format).";
+    }
+    var when = new Date(data.generated_at);
+    el.meta.textContent = "Season totals \u00B7 Updated " +
+      when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    el.search.addEventListener("input", function () { state.query = el.search.value; render(); });
+    render();
+  }
+
+  fetch("data.json?v=" + Date.now())
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(init)
+    .catch(function (err) {
+      el.meta.className = "error";
+      el.meta.textContent = "Could not load data.json (" + err.message +
+        "). If you opened this file directly, run a local server instead: python -m http.server";
+    });
+})();
+</script>
+</body>
+</html>

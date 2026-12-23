@@ -23,15 +23,15 @@ W_SEASON = 0.9           # weight of season-long rates
 W_FORM = 0.1             # weight of recent form (last FORM_GAMES appearances)
 FORM_GAMES = 5
 
-W_XSTAT = 0.6            # weight of xG / xA ...
-W_ACTUAL = 0.4           # ... versus actual goals / assists
+W_XSTAT = 0.8            # weight of xG / xA ...
+W_ACTUAL = 0.2           # ... versus actual goals / assists
 
 APPEARANCE_PTS = 2.0       # points for playing 60+ minutes
 SHORT_APPEARANCE_PTS = 1.0 # points for playing 1-59 minutes
 FRINGE_MIN_AVG = 60        # avg minutes over the last FORM_GAMES appearances below this -> default points
-FRINGE_DEFAULT_PTS = 2.0   # points per fixture for such players
+FRINGE_DEFAULT_PTS = 1.0   # points per fixture for such players
 
-INJURY_NEXT_GW_MULT = 0.7  # next-GW multiplier for flagged players (chance of playing < 100%)
+INJURY_NEXT_GW_MULT = 1.0  # next-GW multiplier for flagged players (chance of playing < 100%)
 
 OPP_EXPONENT = 0.99      # 0.5 = square root (mild), 1.0 = full effect
 OPP_MIN, OPP_MAX = 0.6, 1.4
@@ -43,7 +43,7 @@ GOAL_PTS = {"GK": 10, "DEF": 6, "MID": 5, "FWD": 4}
 ASSIST_PTS = 3
 CS_PTS = {"GK": 4, "DEF": 4, "MID": 1, "FWD": 0}
 DEFCON_PTS = 2
-DEFCON_MULTIPLIER = 0.62
+DEFCON_MULTIPLIER = 0.85
 DEFCON_THRESHOLD = {"DEF": 10, "MID": 12, "FWD": 12}  # GKs do not get defcon points
 
 # Bonus points are noisy on small samples, so they are shrunk towards the
@@ -354,7 +354,7 @@ def main():
         tid = p["team"]
         team_fx = upcoming[tid]
         chance = availability(p)
-        inj = 0.0 if chance == 0 else (INJURY_NEXT_GW_MULT if chance < 100 else 1.0)
+        inj = INJURY_NEXT_GW_MULT if chance < 100 else 1.0  # applies to the next GW only
 
         def gw_points(ev):
             return sum(project_fixture(prof, tid, opp, home, attack, defence, avg_att, avg_def)
@@ -380,6 +380,16 @@ def main():
             for opp, home in team_fx.get(next_event, [])
         ) or "-"
 
+        # Stats page: season xG/xA and points per game actually played
+        played_rows = [h for h in histories[p["id"]] if h["minutes"] > 0]
+        ppg = sum(h["total_points"] for h in played_rows) / len(played_rows) if played_rows else None
+        xg, xa = f(p["expected_goals"]), f(p["expected_assists"])
+        dc = p.get("defensive_contribution_per_90")
+        if dc is not None:
+            dc = f(dc)
+        elif played_rows:
+            dc = sum(h.get("defensive_contribution", 0) for h in played_rows) / len(played_rows)
+
         rows.append({
             "name": p["web_name"],
             "team": team_by_id[tid]["short_name"],
@@ -388,6 +398,11 @@ def main():
             "next1": round(next1, 1),
             "next5": round(next5, 1),
             "involve": None if involve is None else round(involve * 100),
+            "xg": round(xg, 2),
+            "xa": round(xa, 2),
+            "xgi": round(xg + xa, 2),
+            "ppg": None if ppg is None else round(ppg, 2),
+            "dc": None if dc is None else round(dc, 2),
             "chance": chance,
             "news": p.get("news") or "",
             "fringe": prof["fringe"],

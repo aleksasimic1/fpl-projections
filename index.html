@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FPL Points Projections</title>
+<title>FPL Projections</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -42,9 +42,28 @@
     font-family: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 15px;
     line-height: 1.4;
-    padding: 24px 16px 48px;
   }
-  .wrap { max-width: 980px; margin: 0 auto; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-inner {
+    max-width: 980px; margin: 0 auto; padding: 0 16px;
+    display: flex; align-items: stretch; gap: 4px;
+  }
+  .brand {
+    display: flex; align-items: center; margin-right: 16px;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700; font-size: 24px; letter-spacing: 0.02em; color: var(--accent);
+  }
+  .topbar a {
+    display: flex; align-items: center; padding: 14px 12px; margin-bottom: -1px;
+    color: var(--muted); font-weight: 600; text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .topbar a:hover { color: var(--ink); }
+  .topbar a.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .topbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 {
     font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
     font-weight: 700;
@@ -113,7 +132,11 @@
   .short-label { display: none; }
 
   @media (max-width: 640px) {
-    body { padding: 14px 8px 36px; font-size: 13px; }
+    body { font-size: 13px; }
+    .topbar-inner { padding: 0 8px; }
+    .brand { font-size: 22px; margin-right: 8px; }
+    .topbar a { padding: 12px 10px; }
+    .wrap { padding: 14px 8px 36px; }
     h1 { font-size: 28px; }
     th, td { padding: 7px 5px; font-size: 12.5px; }
     th { font-size: 12px; }
@@ -125,8 +148,15 @@
 </style>
 </head>
 <body>
+<header class="topbar">
+  <nav class="topbar-inner" aria-label="Main">
+    <span class="brand">FPL</span>
+    <a href="index.html" class="active" aria-current="page">Projections</a>
+    <a href="stats.html">Stats</a>
+  </nav>
+</header>
 <div class="wrap">
-  <h1>FPL Points Projections</h1>
+  <h1>Projections</h1>
   <p class="sub" id="meta">Loading data...</p>
   <div class="error" id="warn" hidden style="margin-bottom:16px"></div>
 
