@@ -54,7 +54,6 @@ BONUS_PRIOR_GAMES = 10   # pseudo-appearances pulling towards the position avera
 
 POSITIONS = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 HORIZON = 5              # number of gameweeks for the long projection
-TICKER_GAMEWEEKS = 5     # gameweeks shown on the Clean Sheet % page
 
 BASE = "https://fantasy.premierleague.com/api"
 HEADERS = {"User-Agent": "Mozilla/5.0 (fpl-projection-model)"}
@@ -308,18 +307,18 @@ def project_fixture(prof, team_id, opp_id, home, attack, defence, avg_att, avg_d
 # Clean sheet ticker (team-level, independent of individual players)
 # ----------------------------------------------------------------------------
 def build_cs_ticker(teams, fixtures, next_event, attack, defence, avg_att, avg_def):
-    """Per team, per gameweek: list of fixtures with clean sheet %. None = beyond GW38."""
+    """Per team, per gameweek until the end of the season: list of fixtures with clean sheet %."""
     names = {t["id"]: t["short_name"] for t in teams}
-    gws = [next_event + i for i in range(TICKER_GAMEWEEKS)]
+    gws = list(range(next_event, 39))
     by_team = {t["id"]: {gw: [] for gw in gws} for t in teams}
     for fx in fixtures:
         ev = fx.get("event")
-        if ev not in gws or fx.get("finished"):
+        if ev not in by_team[teams[0]["id"]] or fx.get("finished"):
             continue
         for tid, oid, home in ((fx["team_h"], fx["team_a"], True), (fx["team_a"], fx["team_h"], False)):
             lam = clean_sheet_lambda(tid, oid, home, attack, defence, avg_att, avg_def)
             by_team[tid][ev].append({"opp": names[oid], "home": home, "cs": round(100 * math.exp(-lam))})
-    rows = [{"team": t["short_name"], "gws": [None if gw > 38 else by_team[t["id"]][gw] for gw in gws]}
+    rows = [{"team": t["short_name"], "gws": [by_team[t["id"]][gw] for gw in gws]}
             for t in sorted(teams, key=lambda t: t["short_name"])]
     return {"gws": gws, "teams": rows}
 
