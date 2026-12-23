@@ -162,7 +162,7 @@
 (function () {
   // Colour thresholds for the clean sheet chance (in %):
   // below RED_BELOW = red, below ORANGE_BELOW = orange, below YELLOW_BELOW = yellow, otherwise green
-  var RED_BELOW = 16, ORANGE_BELOW = 28, YELLOW_BELOW = 39;
+  var RED_BELOW = 15, ORANGE_BELOW = 25, YELLOW_BELOW = 34;
 
   var state = { gws: [], teams: [], sortKey: "team", sortDir: "asc" };
 
@@ -309,7 +309,6 @@
     state.gws = data.cs_ticker.gws;
     state.teams = data.cs_ticker.teams;
     el.meta.textContent = "Next " + state.gws.length + " gameweeks \u00B7 Updated " + updated;
-    buildLegend();
     render();
   }
 
