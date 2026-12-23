@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FPL Clean Sheet %</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #b6e6d27e;
+    --surface: #ffffffd8;
+    --ink: #17231c;
+    --muted: #5d6b62;
+    --line: #dde3dd;
+    --accent: #0b6b3a;
+    --accent-soft: #e2f0e7;
+    --warn-red: #f6c9c9;
+    --warn-yellow: #fbebb0;
+    --row-hover: #f6f9f6;
+    --cs-red: #f1a9a9;
+    --cs-orange: #f8c58b;
+    --cs-yellow: #f6e08e;
+    --cs-green: #a6dbb3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1612;
+      --surface: #16201a;
+      --ink: #e7efe9;
+      --muted: #93a398;
+      --line: #263229;
+      --accent: #4fd08a;
+      --accent-soft: #1d3a2a;
+      --warn-red: #6b2323;
+      --warn-yellow: #6b5a1c;
+      --row-hover: #1b261f;
+      --cs-red: #7a2a2a;
+      --cs-orange: #7d4a18;
+      --cs-yellow: #6b5a1c;
+      --cs-green: #1f5c36;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .topbar-inner {
+    max-width: 980px; margin: 0 auto; padding: 0 16px;
+    display: flex; align-items: stretch; gap: 4px;
+  }
+  .brand {
+    display: flex; align-items: center; margin-right: 16px;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700; font-size: 24px; letter-spacing: 0.02em; color: var(--accent);
+  }
+  .topbar a {
+    display: flex; align-items: center; padding: 14px 12px; margin-bottom: -1px;
+    color: var(--muted); font-weight: 600; text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  .topbar a:hover { color: var(--ink); }
+  .topbar a.active { color: var(--ink); border-bottom-color: var(--accent); }
+  .topbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 {
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+    font-weight: 700;
+    font-size: 34px;
+    letter-spacing: 0.01em;
+    margin: 0 0 2px;
+  }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+
+  .legend { display: flex; gap: 16px; margin: 0 0 12px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 4px; text-align: center; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 12px; }
+  th {
+    position: sticky; top: 0; background: var(--surface);
+    border-bottom: 2px solid var(--line); font-weight: 600; font-size: 14px;
+    padding: 8px 4px; cursor: pointer; user-select: none;
+  }
+  th:first-child { padding-left: 12px; }
+  th:hover { color: var(--accent); }
+  th .arrow { display: inline-block; width: 1em; color: var(--accent); }
+  tbody td { border-bottom: 1px solid var(--line); }
+  td.team { font-weight: 600; }
+  td.none { color: var(--muted); font-size: 13px; }
+
+  .fx { border-radius: 4px; padding: 6px 4px; line-height: 1.25; }
+  .fx + .fx { margin-top: 3px; }
+  .fx .opp { display: block; font-size: 13px; font-weight: 600; }
+  .fx .pct { display: block; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .c-red { background: var(--cs-red); }
+  .c-orange { background: var(--cs-orange); }
+  .c-yellow { background: var(--cs-yellow); }
+  .c-green { background: var(--cs-green); }
+
+  .note { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .error { background: var(--warn-red); padding: 14px 16px; border-radius: 6px; }
+
+  @media (max-width: 640px) {
+    body { font-size: 13px; }
+    .topbar-inner { padding: 0 8px; }
+    .brand { font-size: 22px; margin-right: 8px; }
+    .topbar a { padding: 12px 8px; }
+    .wrap { padding: 14px 8px 36px; }
+    h1 { font-size: 28px; }
+    .legend { gap: 10px; }
+    th { font-size: 12px; padding: 7px 2px; }
+    th:first-child, td:first-child { padding-left: 6px; }
+    th, td { padding: 3px 2px; }
+    th .arrow { width: 0.75em; }
+    th .arrow:empty { display: none; }
+    .fx { padding: 5px 2px; }
+    .fx .opp { font-size: 11.5px; }
+    .fx .pct { font-size: 13.5px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <nav class="topbar-inner" aria-label="Main">
+    <span class="brand">FPL</span>
+    <a href="index.html">Projections</a>
+    <a href="stats.html">Stats</a>
+    <a href="clean-sheets.html" class="active" aria-current="page">Clean Sheet %</a>
+  </nav>
+</header>
+<div class="wrap">
+  <h1>Clean Sheet %</h1>
+  <p class="sub" id="meta">Loading data...</p>
+  <div class="error" id="warn" hidden style="margin-bottom:16px"></div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr id="head-row"></tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <p class="note">Chance of keeping a clean sheet in each fixture, from the same model as the projections. Double gameweeks show both fixtures. A dash means no fixture that gameweek, N/A means the season is over by then. Click a gameweek to sort by it.</p>
+</div>
+
+<script>
+(function () {
+  // Colour thresholds for the clean sheet chance (in %):
+  // below RED_BELOW = red, below ORANGE_BELOW = orange, below YELLOW_BELOW = yellow, otherwise green
+  var RED_BELOW = 16, ORANGE_BELOW = 28, YELLOW_BELOW = 39;
+
+  var state = { gws: [], teams: [], sortKey: "team", sortDir: "asc" };
+
+  var el = {
+    meta: document.getElementById("meta"),
+    head: document.getElementById("head-row"),
+    body: document.getElementById("body"),
+    legend: document.getElementById("legend")
+  };
+
+  function colorClass(cs) {
+    if (cs < RED_BELOW) return "c-red";
+    if (cs < ORANGE_BELOW) return "c-orange";
+    if (cs < YELLOW_BELOW) return "c-yellow";
+    return "c-green";
+  }
+
+  // Sort value of a gameweek cell: sum of the clean sheet chances (double gameweeks add up); null if no fixture
+  function gwValue(team, i) {
+    var g = team.gws[i];
+    if (g === null || g === undefined || g.length === 0) return null;
+    return g.reduce(function (sum, f) { return sum + f.cs; }, 0);
+  }
+
+  function buildLegend() {
+    var items = [
+      ["c-red", "Under " + RED_BELOW + "%"],
+      ["c-orange", RED_BELOW + "\u2013" + (ORANGE_BELOW - 1) + "%"],
+      ["c-yellow", ORANGE_BELOW + "\u2013" + (YELLOW_BELOW - 1) + "%"],
+      ["c-green", YELLOW_BELOW + "%+"]
+    ];
+    items.forEach(function (it) {
+      var span = document.createElement("span");
+      var sw = document.createElement("span");
+      sw.className = "swatch " + it[0];
+      span.appendChild(sw);
+      span.appendChild(document.createTextNode(it[1]));
+      el.legend.appendChild(span);
+    });
+  }
+
+  function headerCell(label, key, firstDir) {
+    var th = document.createElement("th");
+    th.scope = "col";
+    th.setAttribute("aria-sort",
+      state.sortKey === key ? (state.sortDir === "asc" ? "ascending" : "descending") : "none");
+    th.textContent = label + " ";
+    var arrow = document.createElement("span");
+    arrow.className = "arrow";
+    arrow.textContent = state.sortKey === key ? (state.sortDir === "asc" ? "\u25B2" : "\u25BC") : "";
+    th.appendChild(arrow);
+    th.addEventListener("click", function () {
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        state.sortKey = key;
+        state.sortDir = firstDir;
+      }
+      render();
+    });
+    return th;
+  }
+
+  function buildHead() {
+    el.head.innerHTML = "";
+    el.head.appendChild(headerCell("Team", "team", "asc"));
+    state.gws.forEach(function (gw, i) {
+      el.head.appendChild(headerCell("GW" + gw, i, "desc"));
+    });
+  }
+
+  function cell(g) {
+    var td = document.createElement("td");
+    if (g === null || g === undefined) {
+      td.className = "none";
+      td.textContent = "N/A";
+      return td;
+    }
+    if (g.length === 0) {
+      td.className = "none";
+      td.textContent = "\u2013";
+      return td;
+    }
+    g.forEach(function (f) {
+      var box = document.createElement("div");
+      box.className = "fx " + colorClass(f.cs);
+      box.title = f.opp + (f.home ? " (home)" : " (away)") + ": " + f.cs + "% chance of a clean sheet";
+      var opp = document.createElement("span");
+      opp.className = "opp";
+      opp.textContent = f.opp + " (" + (f.home ? "H" : "A") + ")";
+      var pct = document.createElement("span");
+      pct.className = "pct";
+      pct.textContent = f.cs + "%";
+      box.appendChild(opp);
+      box.appendChild(pct);
+      td.appendChild(box);
+    });
+    return td;
+  }
+
+  function compare(a, b) {
+    var r;
+    if (state.sortKey === "team") {
+      r = a.team.localeCompare(b.team, "en", { sensitivity: "base" });
+      return state.sortDir === "asc" ? r : -r;
+    }
+    var x = gwValue(a, state.sortKey), y = gwValue(b, state.sortKey);
+    if (x === null || y === null) {
+      if (x === null && y === null) return a.team.localeCompare(b.team);
+      return x === null ? 1 : -1; // teams without a fixture always go to the bottom
+    }
+    r = x - y;
+    if (state.sortDir === "desc") r = -r;
+    return r !== 0 ? r : a.team.localeCompare(b.team);
+  }
+
+  function render() {
+    buildHead();
+    var frag = document.createDocumentFragment();
+    state.teams.slice().sort(compare).forEach(function (t) {
+      var tr = document.createElement("tr");
+      var name = document.createElement("td");
+      name.className = "team";
+      name.textContent = t.team;
+      tr.appendChild(name);
+      t.gws.forEach(function (g) { tr.appendChild(cell(g)); });
+      frag.appendChild(tr);
+    });
+    el.body.innerHTML = "";
+    el.body.appendChild(frag);
+  }
+
+  function init(data) {
+    var when = new Date(data.generated_at);
+    var updated = when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+    if (!data.cs_ticker) {
+      var warn = document.getElementById("warn");
+      warn.hidden = false;
+      warn.textContent = "This data.json has no clean sheet data. Re-run fetch_data.py " +
+        "(and push the latest fetch_data.py, otherwise the GitHub Action keeps overwriting data.json with the old format).";
+      el.meta.textContent = "Updated " + updated;
+      return;
+    }
+    state.gws = data.cs_ticker.gws;
+    state.teams = data.cs_ticker.teams;
+    el.meta.textContent = "Next " + state.gws.length + " gameweeks \u00B7 Updated " + updated;
+    buildLegend();
+    render();
+  }
+
+  fetch("data.json?v=" + Date.now())
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(init)
+    .catch(function (err) {
+      el.meta.className = "error";
+      el.meta.textContent = "Could not load data.json (" + err.message +
+        "). If you opened this file directly, run a local server instead: python -m http.server";
+    });
+})();
+</script>
+</body>
+</html>

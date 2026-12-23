@@ -105,7 +105,7 @@
     body { font-size: 13px; }
     .topbar-inner { padding: 0 8px; }
     .brand { font-size: 22px; margin-right: 8px; }
-    .topbar a { padding: 12px 10px; }
+    .topbar a { padding: 12px 8px; }
     .wrap { padding: 14px 8px 36px; }
     h1 { font-size: 28px; }
     th, td { padding: 7px 4px; font-size: 12px; }
@@ -124,6 +124,7 @@
     <span class="brand">FPL</span>
     <a href="index.html">Projections</a>
     <a href="stats.html" class="active" aria-current="page">Stats</a>
+    <a href="clean-sheets.html">Clean Sheet %</a>
   </nav>
 </header>
 <div class="wrap">
@@ -145,7 +146,7 @@
     </table>
     <div class="empty" id="empty" hidden>No players match your search.</div>
   </div>
-  <p class="note">xG, xA and xG+xA are season totals divided by the games the player actually played (minutes &gt; 0). PtsPerGW is total points divided by the games the player actually played (minutes &gt; 0). DEFCON/GW is defensive contributions per 90 minutes, as reported by the FPL API.</p>
+  <p class="note">xG, xA and xG+xA are season totals divided by the games the player actually played (minutes &gt; 0). PtsPerGW is total points divided by the games the player actually played (minutes &gt; 0). DEFCON/GW is total defensive contributions divided by the games played.</p>
 </div>
 
 <script>
@@ -160,7 +161,7 @@
     { key: "ppg",  label: "PtsPerGW", shortLabel: "Pts/GW", type: "num", digits: 1,
       tip: "Points per game played (games with minutes > 0)" },
     { key: "dc",   label: "DEFCON/GW", shortLabel: "DC/GW", type: "num", digits: 1,
-      tip: "Defensive contributions per 90 minutes (FPL API)" }
+      tip: "Defensive contributions per game played (games with minutes > 0)" }
   ];
   var POS_ORDER = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
 

@@ -54,6 +54,7 @@ BONUS_PRIOR_GAMES = 10   # pseudo-appearances pulling towards the position avera
 
 POSITIONS = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 HORIZON = 5              # number of gameweeks for the long projection
+TICKER_GAMEWEEKS = 5     # gameweeks shown on the Clean Sheet % page
 
 BASE = "https://fantasy.premierleague.com/api"
 HEADERS = {"User-Agent": "Mozilla/5.0 (fpl-projection-model)"}
@@ -238,6 +239,13 @@ def build_profile(p, history, bonus_prior=0.0):
 # ----------------------------------------------------------------------------
 # Single-fixture projection
 # ----------------------------------------------------------------------------
+def clean_sheet_lambda(team_id, opp_id, home, attack, defence, avg_att, avg_def):
+    """Expected goals conceded by team_id in this fixture; P(clean sheet) = exp(-lambda)."""
+    team_xgc = (1 - CS_TEAM_SHRINK) * defence[team_id] + CS_TEAM_SHRINK * avg_def
+    def_mult = clamp((attack[opp_id] / avg_att) ** OPP_EXPONENT)
+    return team_xgc * def_mult * (HOME_CS_FACTOR if home else 1.0)
+
+
 def fixture_components(prof, team_id, opp_id, home, attack, defence, avg_att, avg_def):
     """Return (points_by_component, diagnostics) for one fixture."""
     if prof["fringe"]:
@@ -259,8 +267,7 @@ def fixture_components(prof, team_id, opp_id, home, attack, defence, avg_att, av
     goals = goal_rate * GOAL_PTS[pos]
     assists = assist_rate * ASSIST_PTS
 
-    team_xgc = (1 - CS_TEAM_SHRINK) * defence[team_id] + CS_TEAM_SHRINK * avg_def
-    lam = team_xgc * def_mult * (HOME_CS_FACTOR if home else 1.0)
+    lam = clean_sheet_lambda(team_id, opp_id, home, attack, defence, avg_att, avg_def)
     # Clean sheet needs 60+ minutes; conceded-goal penalty only counts goals while he is on the pitch
     cs = math.exp(-lam) * CS_PTS[pos] * p60
     gc_penalty = -expected_half_goals_conceded(lam * share) if pos in ("GK", "DEF") else 0.0
@@ -298,6 +305,26 @@ def project_fixture(prof, team_id, opp_id, home, attack, defence, avg_att, avg_d
 
 
 # ----------------------------------------------------------------------------
+# Clean sheet ticker (team-level, independent of individual players)
+# ----------------------------------------------------------------------------
+def build_cs_ticker(teams, fixtures, next_event, attack, defence, avg_att, avg_def):
+    """Per team, per gameweek: list of fixtures with clean sheet %. None = beyond GW38."""
+    names = {t["id"]: t["short_name"] for t in teams}
+    gws = [next_event + i for i in range(TICKER_GAMEWEEKS)]
+    by_team = {t["id"]: {gw: [] for gw in gws} for t in teams}
+    for fx in fixtures:
+        ev = fx.get("event")
+        if ev not in gws or fx.get("finished"):
+            continue
+        for tid, oid, home in ((fx["team_h"], fx["team_a"], True), (fx["team_a"], fx["team_h"], False)):
+            lam = clean_sheet_lambda(tid, oid, home, attack, defence, avg_att, avg_def)
+            by_team[tid][ev].append({"opp": names[oid], "home": home, "cs": round(100 * math.exp(-lam))})
+    rows = [{"team": t["short_name"], "gws": [None if gw > 38 else by_team[t["id"]][gw] for gw in gws]}
+            for t in sorted(teams, key=lambda t: t["short_name"])]
+    return {"gws": gws, "teams": rows}
+
+
+# ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
 def availability(p):
@@ -330,6 +357,7 @@ def main():
 
     attack, defence, avg_att, avg_def = build_team_stats(teams, bootstrap["elements"], fixtures)
     priors = bonus_priors(bootstrap["elements"])
+    cs_ticker = build_cs_ticker(teams, fixtures, next_event, attack, defence, avg_att, avg_def)
 
     # Upcoming fixtures per team: {team_id: {event: [(opp_id, home), ...]}}
     upcoming = {t["id"]: {} for t in teams}
@@ -390,12 +418,10 @@ def main():
         played_rows = [h for h in histories[p["id"]] if h["minutes"] > 0]
         ppg = sum(h["total_points"] for h in played_rows) / len(played_rows) if played_rows else None
         xg, xa = f(p["expected_goals"]), f(p["expected_assists"])
-        games = len(played_rows)
-        dc = p.get("defensive_contribution_per_90")
-        if dc is not None:
-            dc = f(dc)
-        elif played_rows:
-            dc = sum(h.get("defensive_contribution", 0) for h in played_rows) / len(played_rows)
+        games = len(played_rows)  # games with minutes > 0; xG/xA on the Stats page are per game
+        # Defensive contributions per game played (season total / games with minutes > 0)
+        dc = (sum(h.get("defensive_contribution", 0) for h in played_rows) / len(played_rows)
+              if played_rows else None)
 
         rows.append({
             "name": p["web_name"],
@@ -421,6 +447,7 @@ def main():
         "horizon": horizon_events,
         "teams": sorted(t["short_name"] for t in teams),
         "players": rows,
+        "cs_ticker": cs_ticker,
     }
     with open("data.json", "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
