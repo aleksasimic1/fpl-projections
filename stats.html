@@ -145,6 +145,7 @@
     </table>
     <div class="empty" id="empty" hidden>No players match your search.</div>
   </div>
+  <p class="note">xG, xA and xG+xA are season totals divided by the games the player actually played (minutes &gt; 0). PtsPerGW is total points divided by the games the player actually played (minutes &gt; 0). DEFCON/GW is defensive contributions per 90 minutes, as reported by the FPL API.</p>
 </div>
 
 <script>
@@ -271,7 +272,7 @@
         "(and push the latest fetch_data.py, otherwise the GitHub Action keeps overwriting data.json with the old format).";
     }
     var when = new Date(data.generated_at);
-    el.meta.textContent = "Season totals \u00B7 Updated " +
+    el.meta.textContent = "Stats are per GW \u00B7 Updated " +
       when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
     el.search.addEventListener("input", function () { state.query = el.search.value; render(); });
     render();

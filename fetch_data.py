@@ -32,6 +32,7 @@ FRINGE_MIN_AVG = 60        # avg minutes over the last FORM_GAMES appearances be
 FRINGE_DEFAULT_PTS = 1.0   # points per fixture for such players
 
 INJURY_NEXT_GW_MULT = 1.0  # next-GW multiplier for flagged players (chance of playing < 100%)
+RED_FLAG_NEXT_GW_MULT = 0.0  # next-GW multiplier for players with 0% chance of playing
 
 OPP_EXPONENT = 0.99      # 0.5 = square root (mild), 1.0 = full effect
 OPP_MIN, OPP_MAX = 0.6, 1.4
@@ -354,7 +355,12 @@ def main():
         tid = p["team"]
         team_fx = upcoming[tid]
         chance = availability(p)
-        inj = INJURY_NEXT_GW_MULT if chance < 100 else 1.0  # applies to the next GW only
+        if chance == 0:
+            inj = RED_FLAG_NEXT_GW_MULT      # red flag: next GW projected as 0
+        elif chance < 100:
+            inj = INJURY_NEXT_GW_MULT        # yellow flag
+        else:
+            inj = 1.0                        # applies to the next GW only
 
         def gw_points(ev):
             return sum(project_fixture(prof, tid, opp, home, attack, defence, avg_att, avg_def)
@@ -384,6 +390,7 @@ def main():
         played_rows = [h for h in histories[p["id"]] if h["minutes"] > 0]
         ppg = sum(h["total_points"] for h in played_rows) / len(played_rows) if played_rows else None
         xg, xa = f(p["expected_goals"]), f(p["expected_assists"])
+        games = len(played_rows)
         dc = p.get("defensive_contribution_per_90")
         if dc is not None:
             dc = f(dc)
@@ -398,9 +405,9 @@ def main():
             "next1": round(next1, 1),
             "next5": round(next5, 1),
             "involve": None if involve is None else round(involve * 100),
-            "xg": round(xg, 2),
-            "xa": round(xa, 2),
-            "xgi": round(xg + xa, 2),
+            "xg": round(xg / games, 2) if games else None,
+            "xa": round(xa / games, 2) if games else None,
+            "xgi": round((xg + xa) / games, 2) if games else None,
             "ppg": None if ppg is None else round(ppg, 2),
             "dc": None if dc is None else round(dc, 2),
             "chance": chance,
